@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - &checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - &setup-node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - &set-nx-shas
+        uses: nrwl/nx-set-shas@v5
+        with:
+          lookup-strategy: per-commit
+          # Compare against the empty tree until a previous commit passes CI.
+          fallback-sha: 4b825dc642cb6eb9a060e54bf8d69288fbee4904
+      - &install
+        run: npm ci
+      - run: npx nx affected -t build
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - *checkout
+      - *setup-node
+      - *set-nx-shas
+      - *install
+      - run: npx nx affected -t lint
+
+  typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - *checkout
+      - *setup-node
+      - *set-nx-shas
+      - *install
+      - run: npx nx affected -t typecheck
+
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - *checkout
+      - *setup-node
+      - *set-nx-shas
+      - *install
+      - run: npx nx affected -t test
